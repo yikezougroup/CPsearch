@@ -6,8 +6,44 @@ measurements to their experimental context, retrieves evidence according to the
 question, computes exact candidate decisions and checks structured claims against
 supplied evidence.
 
-This repository provides CPsearch's core method reference implementation.
+CPsearch also builds evidence packets from versioned CyclicPepedia, PubChem
+and ChEMBL exports.
 Author and maintainer: **Aiting Wang**.
+
+## From records to evidence
+
+| Package under `evidence_control` | Responsibility |
+| --- | --- |
+| `data_preparation` | Read CSV, TSV or JSONL and retain the source release and row |
+| `data_processing` | Normalize identifiers, check structures and resolve unique links |
+| `evidence_construction` | Build annotations and independent assay observations, then export a packet and processing report |
+
+### Which target was reported for Actinomycin D in the interferon screen?
+
+From the repository root, run the following commands with Python 3.10 or newer.
+
+```sh
+python -m pip install .
+cpsearch-build --cyclicpepedia examples/exports/peptides.csv v1 --pubchem examples/exports/assays.csv v1 --out output
+```
+
+```python
+from evidence_control import EvidencePacket
+
+packet = EvidencePacket.from_jsonl("output/evidence.jsonl")
+for atom in packet:
+    if atom.qualifiers.get("assay_id") == "1347411":
+        print(atom.qualifiers["target"], atom.qualifiers["publication"])
+```
+
+The record identifies **IFNB1** and PMID **32459468**. The other screen has
+no recorded target. Both observations keep their own measurement and source row.
+The two CSV files contain fields from the existing Actinomycin D packet.
+`v1` identifies this local extract. Use a fresh output directory for each run.
+
+For molecular comparisons install `python -m pip install ".[chemistry]"`.
+See [Preparing and checking exports](docs/data-processing.md) for ChEMBL fields,
+identity checks, exclusions and report definitions.
 
 ## Four evidence controls
 
@@ -63,11 +99,11 @@ record's missing target is reported as unresolved.
 
 ## Installation and use
 
-Requires Python >=3.10. Runtime and tests use the standard library; building uses
-setuptools>=68. From the repository root:
+The core uses the Python standard library. Install the chemistry extra to run
+all tests, including stereochemistry checks.
 
 ```sh
-python -m pip install .
+python -m pip install ".[chemistry]"
 python examples/core_workflow.py
 python -m unittest discover -s tests -v
 ```
@@ -81,7 +117,7 @@ from evidence_control import (
 )
 
 packet = EvidencePacket.from_jsonl("examples/data/oxytocin.jsonl")
-question = RuleBasedRequirementParser().parse("What function is recorded for CP00290?")
+question = RuleBasedRequirementParser().parse("What function is recorded for oxytocin (CP00290)?")
 result = RequirementAwareRetriever(InMemoryEvidenceStore(packet)).retrieve(question)
 
 atom = next(iter(result.packet))

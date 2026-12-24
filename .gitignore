@@ -9,4 +9,6 @@ dist/
 .env.*
 *.log
 _review/
+/raw/
+/output/
 整理检查报告_待最终论文.md

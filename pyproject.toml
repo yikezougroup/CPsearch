@@ -24,6 +24,12 @@ classifiers = [
 ]
 dependencies = []
 
+[project.optional-dependencies]
+chemistry = ["rdkit>=2023.9"]
+
+[project.scripts]
+cpsearch-build = "evidence_control.evidence_construction.__main__:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
